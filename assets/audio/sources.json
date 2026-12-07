@@ -1,0 +1,59 @@
+[
+  {
+    "age": "11",
+    "file": "notebook-mother-daughter.m4a",
+    "source": "母女聊天已裁剪.wav",
+    "start": 0,
+    "end": 14.328367346938775,
+    "bytes": 117234,
+    "context": "Selected by the user for the exercise-book memory. Original creator, recording date and dialect are unverified; not claimed as a 1954 Shanghai archival recording."
+  },
+  {
+    "age": "17",
+    "file": "radio-shanghai-opera.m4a",
+    "source": "Chinese Shanghai Opera- Thunderstorm.mp3",
+    "start": 0,
+    "end": 20,
+    "context": "Associative radio excerpt; recording date and exhibition permissions unverified. Not an archival recording of her youth.",
+    "bytes": 165835
+  },
+  {
+    "age": "24",
+    "file": "sewing-machine-later.m4a",
+    "source": "ScreenRecording_12-06-2026 下午9-52-41_1.MP4",
+    "sourceTitle": "老旧缝纫机的声音",
+    "creator": "四囍儿即兴",
+    "sourceUrl": "https://www.bilibili.com/video/BV1eQ4y1C7EH/",
+    "start": 21.5,
+    "end": 39.5,
+    "context": "Later mechanical excerpt selected at the user’s request, from 21.5–39.5 seconds of the supplied screen recording, with brief edge fades. No added music or speech.",
+    "bytes": 220655
+  },
+  {
+    "age": "36",
+    "file": "television-news.m4a",
+    "source": "客厅看电视 新闻联播_爱给网_aigei_com.mp3",
+    "start": 0.174,
+    "end": 21.951,
+    "bytes": 180431,
+    "context": "Explicitly selected by the user for the CRT television. Original broadcaster/date and source-site permissions are unverified; not claimed as an authenticated 1979 recording."
+  },
+  {
+    "age": "68",
+    "file": "family-play.m4a",
+    "source": "外婆跟孫女玩遊戲.mp3",
+    "start": 10.912,
+    "end": 19.808,
+    "context": "Grandmother and granddaughter, as described by the supplied source filename; not the fictional family’s actual recording.",
+    "bytes": 74281
+  },
+  {
+    "age": "52",
+    "file": "toy-car-memory.m4a",
+    "source": "ScreenRecording_12-06-2026 下午10-55-58_1.MP4",
+    "start": 0,
+    "end": 14.73,
+    "bytes": 207114,
+    "context": "User-selected sound for the toy-car memory; source title, creator, date and permissions unverified. Short edge fades; no added music."
+  }
+]

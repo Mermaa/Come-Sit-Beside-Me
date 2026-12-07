@@ -2,52 +2,79 @@
   "threeVersion": "0.170.0",
   "textureMaxDimension": 1024,
   "models": {
-    "06": {
-      "file": "obj-06-kids-cycle.glb",
-      "source": "fbx.glb",
-      "object": "Kids Cycle",
-      "bytes": 1155872
+    "02": {
+      "file": "obj-02-tiger-hat.glb",
+      "source": "Original procedural geometry by project; user screenshots provide visual direction only. No .max conversion.",
+      "object": "Original faded embroidered tiger hat",
+      "bytes": 302420,
+      "geometryCompression": "meshopt",
+      "textureFormat": "image/webp",
+      "textureMaxDimension": 1024
     },
     "11": {
-      "file": "obj-11-autograph-book.glb",
-      "source": "leather_book.glb",
-      "bytes": 364684
+      "file": "obj-11-exercise-book.glb",
+      "source": "Generated plain Chinese school exercise book",
+      "object": "练习簿",
+      "bytes": 7888,
+      "geometryCompression": "indexed simplified mesh",
+      "textureFormat": "image/webp"
     },
     "17": {
-      "file": "obj-17-cassette.glb",
-      "source": "boombox_dirty_low_poly.glb",
-      "object": "supplied boombox, not a standalone cassette",
-      "bytes": 1165776
+      "file": "obj-17-transistor-radio.glb",
+      "source": "Original procedural model based on user red-and-cream transistor-radio reference; no modern or cathedral-style wooden radio",
+      "object": "Small red transistor radio with carrying handle, speaker grille and telescopic aerial",
+      "bytes": 135780,
+      "geometryCompression": "EXT_meshopt_compression",
+      "textureFormat": "image/webp",
+      "textureMaxDimension": 1024
     },
     "24": {
-      "file": "obj-24-key.glb",
-      "source": "rust_key.zip / key_low.fbx",
-      "bytes": 598404
+      "file": "obj-24-sewing-machine.glb",
+      "source": "User supplied 4/4.obj and original 4.mtl, textured sewing assembly at (400,0), not untextured (200,0) assembly",
+      "object": "Original black-and-gold Singer sewing machine with wooden tabletop",
+      "bytes": 1588140,
+      "geometryCompression": "EXT_meshopt_compression; original textured geometry preserved; only untextured fittings simplified",
+      "textureFormat": "image/webp",
+      "materialNotes": "Original Lime._jspXXX_09_Body.jpg atlas and UVs retained for body and wooden tabletop; no procedural repaint, replacement ornament or gray enamel. Exporter wire display colors on small fittings converted to nickel."
     },
     "36": {
-      "file": "old-duck-toy.glb",
-      "source": "allduckchick.fbx",
-      "object": "confirmed aged duck toy",
-      "bytes": 55316
+      "file": "obj-36-television.glb",
+      "source": "User supplied 2/2.obj and original textures, Object_18",
+      "object": "Vintage CRT television",
+      "bytes": 237768,
+      "geometryCompression": "meshopt",
+      "textureFormat": "image/webp",
+      "textureMaxDimension": 1024
     },
     "52": {
-      "file": "obj-52-glasses.glb",
-      "source": "round_spectacles_4k.blend.zip",
-      "bytes": 566248
+      "file": "obj-52-toy-car.glb",
+      "source": "Original procedural geometry by project; user screenshots provide visual direction only. No .max conversion.",
+      "object": "Original worn red tin toy car",
+      "bytes": 83088,
+      "geometryCompression": "meshopt",
+      "textureFormat": "image/webp",
+      "textureMaxDimension": 1024
     },
     "68": {
-      "file": "obj-68-ring.glb",
-      "source": "fbx.zip / FBX/Ring1Lvl1.fbx",
-      "bytes": 8056
+      "file": "obj-68-reading-glasses.glb",
+      "source": "Original procedural geometry by project; user screenshots provide visual direction only. No .max conversion.",
+      "object": "Original reddish brown reading spectacles",
+      "bytes": 111864,
+      "geometryCompression": "meshopt",
+      "textureFormat": "image/webp",
+      "textureMaxDimension": 1024
     },
     "83": {
-      "file": "obj-83-teacup.glb",
-      "source": "teacup_plate_mesh.fbx",
-      "endingOnly": true,
-      "bytes": 41728
+      "file": "obj-83-lidded-teacup.glb",
+      "source": "Generated plain lidded porcelain mug",
+      "object": "带盖茶杯",
+      "bytes": 89068,
+      "geometryCompression": "indexed simplified mesh",
+      "textureFormat": "material only",
+      "endingOnly": true
     }
   },
-  "geometryCompression": "EXT_meshopt_compression",
+  "geometryCompression": "Existing assets use EXT_meshopt_compression. Replacement assets use simplified indexed geometry, each below 2 MB.",
   "textureFormat": "image/webp",
   "meshoptDecoderVersion": "0.22.0"
 }

@@ -1,17 +1,18 @@
-/* The eight objects carry her memories; presentation settings below are the only per-age controls. */
+/* All memories are physically damaged and desaturated outside lucid moments.
+   Intact and damaged variants share the original bounds, angle and scale. */
 (() => {
   const VERSION = '0.170.0';
   // size: relative to a 300px reference at the front. angle: [X,Y,Z] in radians.
-  // Missing tooth/diary/radio/sock files currently use the existing corresponding assets.
+  // Shanghai household objects. Angles are radians; size is relative to the scene reference.
   const models = {
-    '06': { file: 'obj-06-kids-cycle.glb', size: .18, angle: [0, -.85, -.08] },
-    '11': { file: 'obj-11-autograph-book.glb', size: .65, angle: [Math.PI / 2, -.18, -.13] },
-    '17': { file: 'obj-17-cassette.glb', size: 1.20, angle: [.10, -.20, -.05] },
-    '24': { file: 'obj-24-key.glb', size: .42, angle: [0, .12, -.35] },
-    '36': { file: 'old-duck-toy.glb', size: .47, angle: [.08, -.45, -.08] },
-    '52': { file: 'obj-52-glasses.glb', size: .72, angle: [.12, -.12, -.10] },
-    '68': { file: 'obj-68-ring.glb', size: .18, angle: [Math.PI / 2 + .22, -.18, -.28] },
-    '83': { file: 'obj-83-teacup.glb', size: .95, angle: [.25, -.32, -.08] }
+    '02': { file: 'obj-02-tiger-hat.glb', size: .66, angle: [.06, -.20, -.045] },
+    '11': { file: 'obj-11-exercise-book.glb', size: .65, angle: [-.12, -.20, -.08] },
+    '17': { file: 'obj-17-transistor-radio.glb', size: .90, angle: [.08, -.20, -.04] },
+    '24': { file: 'obj-24-sewing-machine.glb', size: 1.2, angle: [.12, -.12, -.06], confusedRoughness: .42 },
+    '36': { file: 'obj-36-television.glb', size: 1.1, angle: [.06, -.24, -.025] },
+    '52': { file: 'obj-52-toy-car.glb', size: .55, angle: [.20, -.48, -.04] },
+    '68': { file: 'obj-68-reading-glasses.glb', size: .64, angle: [.30, -.10, -.035] },
+    '83': { file: 'obj-83-lidded-teacup.glb', size: .95, angle: [.25, -.32, -.08] }
   };
   const cache = new Map(), failures = new Set(), queue = [];
   const api = window.MemoryObject3D = {
@@ -62,31 +63,41 @@
       while (queue.length) {
         const age = queue.shift(); loadingAge = age;
         try {
-          const gltf = await loader.loadAsync('assets/models/' + models[age].file + '?v=meshopt-webp-1');
+          const gltf = await loader.loadAsync('assets/models/' + models[age].file + '?v=asymmetric-damage-2');
+          const damaged = await loader.loadAsync('assets/models/damaged/' + models[age].file + '?v=asymmetric-damage-2');
           const model = gltf.scene, pose = new THREE.Group(), wrapper = new THREE.Group(), uniforms = [], materials = [];
           pose.add(model); pose.rotation.set(...models[age].angle); pose.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(pose), size = box.getSize(new THREE.Vector3());
           pose.position.sub(box.getCenter(new THREE.Vector3())); wrapper.add(pose);
-          model.traverse(node => {
+          const damagedPose=pose.clone(false); damagedPose.add(damaged.scene); wrapper.add(damagedPose);
+          damagedPose.visible=true;pose.visible=false;
+          for (const [variant,root] of [[1,model],[0,damaged.scene]]) root.traverse(node => {
             if (!node.isMesh) return;
             for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
-              if (age === '83') {
-                // The supplied FBX exported default metallic-white materials; restore aged porcelain.
-                material.color.setRGB(.70, .64, .49); material.metalness = 0; material.roughness = .82;
-              }
-              const clarity = { value: 0 }, dissolve = { value: 0 };
+              const clarity = { value: 0 }, dissolve = { value: 0 }, repair={value:0};
               node.geometry.computeBoundingBox();
               const extent=node.geometry.boundingBox.getSize(new THREE.Vector3());
               const noiseScale={value:4/Math.max(.001,extent.x,extent.y,extent.z)};
-              uniforms.push({clarity,dissolve});
+              uniforms.push({clarity,dissolve,repair});
               materials.push({material, roughness: material.roughness ?? .8, metalness: material.metalness ?? 0});
               material.onBeforeCompile = shader => {
+                // Retouch only the source atlas word rectangle; retain UVs, enamel and surrounding gold ornaments.
+                if(age==='24'&&material.map)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+                  #ifdef USE_MAP
+                  if(vMapUv.x>.618&&vMapUv.x<.721&&vMapUv.y>.089&&vMapUv.y<.116){
+                    vec4 unmarkedEnamel=texture2D(map,vec2(vMapUv.x,vMapUv.y+.052));
+                    diffuseColor.rgb=diffuse.rgb*unmarkedEnamel.rgb;
+                  }
+                  #endif`);
                 shader.uniforms.memoryClarity = clarity;
+                shader.uniforms.memoryRepair=repair;shader.uniforms.memoryVariant={value:variant};
                 shader.uniforms.memoryDissolve = dissolve;
                 shader.uniforms.memoryNoiseScale = noiseScale;
                 shader.vertexShader='varying vec3 memoryPosition;\n'+shader.vertexShader;
                 shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmemoryPosition=position;');
                 shader.fragmentShader = `uniform float memoryClarity;
+                uniform float memoryRepair;
+                uniform float memoryVariant;
                 uniform float memoryDissolve;
                 uniform float memoryNoiseScale;
                 varying vec3 memoryPosition;
@@ -95,21 +106,23 @@
                 ` + shader.fragmentShader;
                 shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
                   #include <color_fragment>
+                  float repairPixel=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);
+                  if(memoryVariant>.5 ? repairPixel>=memoryRepair : repairPixel<memoryRepair)discard;
                   float remembered=memoryNoise(memoryPosition*memoryNoiseScale*1.7);
                   if(memoryDissolve>0.0&&remembered<memoryDissolve)discard;
                   float gray = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
                   vec3 faded = mix(vec3(gray), diffuseColor.rgb, .12) * vec3(.48, .50, .52);
-                  vec3 warm = diffuseColor.rgb * vec3(1.04, 1.0, .94);
+                  vec3 warm = mix(vec3(gray),diffuseColor.rgb,1.10) * vec3(1.04, 1.0, .94);
                   diffuseColor.rgb = mix(faded, warm, memoryClarity);
                 `);
               };
-              material.customProgramCacheKey = () => 'memory-object-confusion-v1';
+              material.customProgramCacheKey = () => 'memory-object-repair-unbranded-v3';
             }
           });
           const background=makeDistant(wrapper,.28),ghost=makeDistant(wrapper,.65);
           wrapper.updateMatrixWorld(true);
           const points=makePoints(wrapper,size);
-          cache.set(age, { wrapper, background, ghost, points, size, uniforms, materials });
+          cache.set(age, { age, wrapper, pose, damagedPose, background, ghost, points, size, uniforms, materials });
         } catch { failures.add(age); }
         loadingAge = null;
         // Yield between models; only one network/decode task is in flight.
@@ -162,8 +175,9 @@
     return {width:width*fit,height:height*fit};
   }
   function materialState(item,clarity,dissolve=0){
-    for(const uniform of item.uniforms){uniform.clarity.value=clarity;uniform.dissolve.value=dissolve;}
-    for(const entry of item.materials){entry.material.roughness=Math.max(.88,entry.roughness)*(1-clarity)+entry.roughness*clarity;entry.material.metalness=Math.min(.15,entry.metalness)*(1-clarity)+entry.metalness*clarity;}
+    item.pose.visible=clarity>0.001;item.damagedPose.visible=clarity<.999;
+    for(const uniform of item.uniforms){uniform.clarity.value=clarity;uniform.repair.value=clarity;uniform.dissolve.value=dissolve;}
+    for(const entry of item.materials){entry.material.roughness=Math.max(models[item.age]?.confusedRoughness??.88,entry.roughness)*(1-clarity)+entry.roughness*clarity;entry.material.metalness=Math.min(.15,entry.metalness)*(1-clarity)+entry.metalness*clarity;}
   }
   function place(wrapper,item,frame,state){
     const {width:w,height:h}=state,shape=measure(frame.age,frame.reference),depth=frame.z,projection=(1100-depth)/1100;
@@ -187,7 +201,7 @@
         const target=effect.morphTarget&&cache.get(effect.morphTarget);
         const sourcePresence=target?(state.reduced?1-progress:1-smooth(0,.45,progress)):1;
         const targetPresence=target?(state.reduced?progress:smooth(.55,1,progress)):0;
-        const sourceAmount=Math.max((effect.dissolve||0)*strength,(1-sourcePresence)*strength*1.01);
+        const sourceAmount=(1-sourcePresence)*strength*1.01;
         subject.add(item.wrapper);place(item.wrapper,item,frame,state);materialState(item,state.clarity,sourceAmount);
         if(target){
           const next={...frame,age:effect.morphTarget};

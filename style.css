@@ -51,7 +51,7 @@ textarea:focus-visible {
   position: fixed;
   inset: 0;
   touch-action: none;
-  cursor: crosshair;
+  cursor: none;
   perspective: 1100px;
   perspective-origin: 50% 50%;
 }
@@ -78,7 +78,7 @@ textarea:focus-visible {
   opacity: 0;
   width: 480px;
   height: 480px;
-  background: radial-gradient(circle,rgba(var(--light-rgb,231,216,163),.3),rgba(var(--light-rgb,231,216,163),.17) 25%,rgba(var(--light-rgb,231,216,163),.055) 49%,transparent 74%);
+  background: radial-gradient(ellipse 41% 50% at 50% 50%, rgba(var(--light-rgb,206,211,214),.27) 0%, rgba(var(--light-rgb,206,211,214),.22) 18%, rgba(var(--light-rgb,206,211,214),.14) 38%, rgba(var(--light-rgb,206,211,214),.055) 62%, rgba(var(--light-rgb,206,211,214),.012) 82%, transparent 100%);
   transition: background 2s;
   z-index: 4;
 }
@@ -251,12 +251,12 @@ label {
 #object-layer[hidden], #background-objects[hidden], .spoken-words[hidden], #ending-invite[hidden] { display: none; }
 #object-darkness { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: #000; }
 #warmth { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; }
-.spoken-words { position: fixed; z-index: 5; width: min(32ch, calc(100vw - 40px)); margin: 0; padding: 0; border: 0; background: none; font: 18px/1.65 'Courier New', Courier, monospace; color: #c8c4b9; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; opacity: 1; text-shadow: calc(1.8px * var(--speech-disorder, 0)) calc(1px * var(--speech-disorder, 0)) rgba(181,189,192,calc(.25 * var(--speech-disorder, 0))); letter-spacing: 0; filter: blur(0); transition: opacity 2.6s ease, filter 2.6s ease, letter-spacing 2.6s ease, transform 2.6s ease; @media (prefers-reduced-motion:reduce) { transition: opacity .6s; } }
+.spoken-words { position: fixed; z-index: 5; width: min(620px, calc(100vw - 48px)); margin: 0; padding: 0; border: 0; background: none; font: 20px/1.65 Georgia, 'Times New Roman', serif; color: #d2cbbf; white-space: pre-wrap; overflow-wrap: normal; pointer-events: none; opacity: 1; text-shadow: calc(1.8px * var(--speech-disorder, 0)) calc(1px * var(--speech-disorder, 0)) rgba(181,189,192,calc(.25 * var(--speech-disorder, 0))); letter-spacing: 0; filter: blur(0); transition: opacity 2.6s ease, filter 2.6s ease, letter-spacing 2.6s ease, transform 2.6s ease; @media (prefers-reduced-motion:reduce) { transition: opacity .6s; } }
 .spoken-words > span { opacity: calc(1 - var(--speech-disorder, 0) * (1 - var(--word-fade, 1))); }
 .spoken-words.lucid { color: #e4d9c7; text-shadow: none; }
 .spoken-words.lucid > span { opacity: 1; }
+.spoken-words.forgetting > span.fading-tail { opacity: clamp(0, calc(1 - (var(--forgetting, 0) - var(--forget-delay, 0)) * 1.8), 1); filter: blur(max(0px, calc((var(--forgetting, 0) - var(--forget-delay, 0)) * 2px))); @media (prefers-reduced-motion:reduce) { filter: none; } }
 .spoken-words.dispersing { opacity: 0; filter: blur(6px); letter-spacing: 3px; transform: translateY(-6px) scale(1.02); @media (prefers-reduced-motion:reduce) { filter: none; letter-spacing: 0; transform: none; } }
-.word-error { color: #c2beb2; }
 .clarity .grain { opacity: 0; transition-duration: .7s; }
 .confused .grain { opacity: var(--grain-opacity, .025); }
 .ending-black .grain { opacity: 0; }
@@ -328,6 +328,10 @@ label {
   animation: doorway-arrive 2s ease .4s forwards;
 }
 .doorway-second { animation-delay: 1.7s; }
+.doorway-sound { margin: 28px 0 0; padding: 0; border: 0; color: #c3bdac; font: 13px/1.7 'Courier New', monospace; opacity: 0; animation: doorway-arrive 2s ease 2.6s forwards; }
+.doorway-sound legend { margin-bottom: 12px; padding: 0; width: 100%; }
+.doorway-sound label { display: inline-flex; align-items: center; gap: 7px; margin: 0 10px; cursor: pointer; }
+.doorway-sound input { accent-color: #d9cba5; }
 .doorway-actions {
   display: flex;
   justify-content: center;
@@ -347,7 +351,7 @@ label {
 }
 @keyframes doorway-arrive { to { opacity: 1; } }
 @media(prefers-reduced-motion:reduce) {
-  #doorway-title, .doorway-second, .doorway-actions, .doorway-privacy { animation: none; opacity: 1; }
+  #doorway-title, .doorway-second, .doorway-actions, .doorway-privacy, .doorway-sound { animation: none; opacity: 1; }
 }
 
 
@@ -357,3 +361,30 @@ label {
 
 
 #skip-to-tea { position: fixed; bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 14; color: #d0cabd; white-space: nowrap; font-size: 13px; }
+
+#flashlight-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 72px;
+  height: 48px;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0;
+  transform: translate(8px, 12px);
+  background: url('assets/flashlight-metal-v1.png') center / contain no-repeat;
+}
+
+#audio-credits { margin-top: 24px; font-size: 13px; line-height: 1.7; }
+#audio-credits summary { cursor: pointer; }
+#audio-credits ul { padding-left: 20px; }
+#audio-credits li { margin: 12px 0; }
+#audio-credits a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Quiet traces of remembering, with no controls, counters or reward animation. */
+#memory-traces { position: fixed; z-index: 6; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 12px; pointer-events: none; }
+#memory-traces[hidden] { display: none; }
+#memory-traces > span { display: block; box-sizing: border-box; width: 7px; height: 7px; border: 1px solid #b4afa1; border-radius: 50%; background: transparent; opacity: var(--trace-brightness, .35); }
+#memory-traces > span[data-state="remembered"], #memory-traces > span[data-state="forgotten"] { background: #b4afa1; }
+#memory-traces > span[data-state="forgotten"] { filter: blur(calc(.7px * (1 - var(--trace-clarity, 0)))); }
+#memory-traces.lucid > span { background: #dfd0af; border-color: #dfd0af; }
