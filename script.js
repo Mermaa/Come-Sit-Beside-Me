@@ -12,7 +12,7 @@ const source=[
 ['83',"You're here.\nCome sit beside me. The tea is still warm."]];
 const $=s=>document.querySelector(s),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,touchDevice=matchMedia('(pointer: coarse)').matches,debugEnabled=new URLSearchParams(location.search).has('debug');
-let w=innerWidth,h=innerHeight,started=false,time=0,drift=0,last=performance.now(),active=null,foreground=null,paused=reduced,menu=false,keyboard=false,nextLucid=0,clarityMix=0,previousClarity=false,blinkStart=-100,tiltX=0,tiltY=0,confusion=0,confusionManual=false,forcedError='auto',audio,gain,sound=false;
+let w=innerWidth,h=innerHeight,started=false,time=0,drift=0,last=performance.now(),active=null,foreground=null,paused=reduced,menu=false,keyboard=false,nextLucid=0,clarityMix=0,previousClarity=false,blinkStart=-100,tiltX=0,tiltY=0,confusion=0,confusionManual=false,forcedError='auto',audio,gain,sound=false,narrationDucked=false;
 const pointer={x:w/2,y:h/2},light={...pointer};
 let saved=[];try{const value=JSON.parse(localStorage.getItem('afterglow-memories-en')||'[]');if(Array.isArray(value))saved=value.filter(v=>typeof v==='string').slice(-12)}catch{}
 // One clock; clarity only covers its expression, never rewinds it.
@@ -131,33 +131,44 @@ let gyroAsked=false,gyroEnabled=false,gyroX=0,gyroY=0,gyroOrigin=null;
 async function requestGyro(){if(gyroAsked||reduced||!touchDevice)return;gyroAsked=true;try{if(typeof DeviceOrientationEvent==='undefined')return;if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')return;addEventListener('deviceorientation',e=>{if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;if(!gyroOrigin)gyroOrigin={beta:e.beta,gamma:e.gamma};gyroX=clamp((e.beta-gyroOrigin.beta)*.16,-5,5);gyroY=clamp((e.gamma-gyroOrigin.gamma)*.16,-5,5);gyroEnabled=true})}catch{gyroEnabled=false}}
 $('#space').addEventListener('pointerdown',requestGyro,{once:true});
 function announce(text){$('#announcement').textContent=text}
-function begin(){if(!entered||started)return;started=true;document.body.classList.add('started');$('#hint').classList.remove('visible');$('#hint').classList.add('dispersed')}
+function begin(){if(!entered||!explorationUnlocked||started)return;started=true;document.body.classList.add('started');$('#hint').classList.remove('visible');$('#hint').classList.add('dispersed')}
 function move(x,y){if(!entered||performance.now()<explorationReadyAt)return;begin();pointer.x=x;pointer.y=y}
 $('#space').addEventListener('pointerleave',()=>{$('#flashlight-cursor').hidden=true;});
 $('#space').addEventListener('pointerenter',()=>{$('#flashlight-cursor').hidden=false;});
 $('#space').addEventListener('pointermove',e=>move(e.clientX,e.clientY));$('#space').addEventListener('pointerdown',e=>move(e.clientX,e.clientY));
 addEventListener('resize',()=>{w=innerWidth;h=innerHeight;pointer.x=clamp(pointer.x,0,w);pointer.y=clamp(pointer.y,0,h)});
 // The doorway owns entry; exploration and its timers start only after it fades.
-let entered=false,entryChosen=false,cameraStatus='not-requested',cameraRequest=0,explorationReadyAt=Infinity;
+let entered=false,entryChosen=false,explorationUnlocked=false,cameraStatus='not-requested',cameraRequest=0,explorationReadyAt=Infinity;
 const doorway=$('#doorway');
 const entrySurfaces=[$('#space'),$('#menu'),$('#tools')];
 entrySurfaces.forEach(el=>el.inert=true);
+function unlockExploration(){
+ if(explorationUnlocked||!entered)return;explorationUnlocked=true;
+ explorationReadyAt=performance.now()+500;
+ $('#space').inert=false;if(debugPanel)debugPanel.inert=false;
+ $('#space').setAttribute('tabindex','-1');$('#space').focus({preventScroll:true});
+ setTimeout(()=>{if(!started)$('#hint').classList.add('visible');if(debugEnabled&&endingStage==='explore')$('#skip-to-tea').hidden=false},500);
+ setTimeout(()=>$('#hint').classList.remove('visible'),10000);
+}
 function enterExperience(){
  if(entryChosen)return;entryChosen=true;cameraRequest++;
  document.body.dataset.camera=cameraStatus;
  doorway.classList.add('departing');doorway.inert=true;
  setTimeout(()=>{
-  doorway.hidden=true;entered=true;confusion=0;darknessTime=0;if(cameraFeed){window.VisitorSilhouette?.attach(cameraFeed);cameraFeed=null;}window.MemoryObject3D?.preload(openingMemory.age);explorationReadyAt=performance.now()+500;
-  entrySurfaces.forEach(el=>el.inert=false);
-  $('#space').setAttribute('tabindex','-1');$('#space').focus({preventScroll:true});
-  setTimeout(()=>{if(!started)$('#hint').classList.add('visible');document.body.classList.add('can-control');if(debugEnabled&&endingStage==='explore')$('#skip-to-tea').hidden=false},500);
-  setTimeout(()=>$('#hint').classList.remove('visible'),10000);
+  doorway.hidden=true;entered=true;confusion=0;darknessTime=0;
+  if(cameraFeed){window.VisitorSilhouette?.attach(cameraFeed);cameraFeed=null;}
+  window.MemoryObject3D?.preload(openingMemory.age);
+  $('#menu').inert=false;$('#tools').inert=false;document.body.classList.add('can-control');
+  if(debugPanel)debugPanel.inert=true;
+  window.OpeningNarration?.enter();
+  if(!window.OpeningNarration||window.OpeningNarration.isComplete())unlockExploration();
  },reduced?0:800);
 }
 const entrySound=()=>document.querySelector('input[name="entry-sound"]:checked')?.value==='on';
-$('#enter-without-camera').onclick=()=>{void setSound(entrySound());cameraStatus='skipped';enterExperience()};
+$('#enter-without-camera').onclick=()=>{window.OpeningNarration?.arm(entrySound());void setSound(entrySound());cameraStatus='skipped';enterExperience()};
 $('#enter-camera').onclick=async()=>{
  if(entryChosen||cameraStatus==='requesting')return;
+ window.OpeningNarration?.arm(entrySound());
  void setSound(entrySound());
  const request=++cameraRequest;cameraStatus='requesting';$('#enter-camera').disabled=true;
  try{
@@ -247,7 +258,7 @@ torch.style.top=pointer.y+'px';
 torch.style.opacity=started&&!black&&!touchDevice&&!document.querySelector('dialog[open]')?.85*(1-clamp((foreground?.lift||0)/.55,0,1)):'0';
 const glow=$('#light');glow.style.left=x+'px';glow.style.top=y+'px';glow.style.width=radius*2+'px';glow.style.height=radius*2+'px';glow.style.opacity=started&&!black?.78*(1-blink):0;document.body.style.setProperty('--light-rgb',clarity>.5?'241,232,214':'206,211,214');}
 function draw(items,backgroundExposure=1,exposure=1){window.MemoryObject3D?.update({show:entered&&started,width:w,height:h,items,light,clarity:clarityMix,tiltX,tiltY,motionTime:drift,reduced,ending:endingStage!=='explore',backgroundExposure,exposure,focus:foreground?.lift??1});}
-function frame(now){const dt=document.hidden?0:Math.min(.05,(now-last)/1000);last=now;const modal=!!document.querySelector('dialog[open]');if(!entered){updateDebugPanel();requestAnimationFrame(frame);return;}if(!modal){darknessTime+=dt;if(darknessTime>=90&&!visitor.shown&&!started)begin();if(!confusionManual)confusion=clamp(confusion+dt*(visitor.shown?(1-visitor.clockBase)/180:1/240),0,1);}if(started&&!modal)time+=dt;if(started&&!paused&&!modal)drift+=dt;light.x+=(pointer.x-light.x)*(reduced?1:1-Math.exp(-dt*15));light.y+=(pointer.y-light.y)*(reduced?1:1-Math.exp(-dt*15));const tick=modal?0:dt;advanceEnding(tick,modal);if(!['explore','gather'].includes(endingStage)){updateVisitor(tick,true);renderEnding(tick);updateSoundscape();updateDebugPanel();requestAnimationFrame(frame);return;}
+function frame(now){const dt=document.hidden?0:Math.min(.05,(now-last)/1000);last=now;const modal=!!document.querySelector('dialog[open]');if(!entered){updateDebugPanel();requestAnimationFrame(frame);return;}if(!explorationUnlocked){if(!window.OpeningNarration||window.OpeningNarration.isComplete())unlockExploration();updateSoundscape();updateDebugPanel();requestAnimationFrame(frame);return;}if(!modal){darknessTime+=dt;if(!confusionManual)confusion=clamp(confusion+dt*(visitor.shown?(1-visitor.clockBase)/180:1/240),0,1);}if(started&&!modal)time+=dt;if(started&&!paused&&!modal)drift+=dt;light.x+=(pointer.x-light.x)*(reduced?1:1-Math.exp(-dt*15));light.y+=(pointer.y-light.y)*(reduced?1:1-Math.exp(-dt*15));const tick=modal?0:dt;advanceEnding(tick,modal);if(!['explore','gather'].includes(endingStage)){updateVisitor(tick,true);renderEnding(tick);updateSoundscape();updateDebugPanel();requestAnimationFrame(frame);return;}
 if(active?.lucid&&time>=active.lucidUntil)endLucid(active);
 if(visitor.lucid&&time>=visitor.lucidUntil)endLucid(visitor);
 if(active&&!active.opening&&!active.lucid&&canBecomeLucid())beginLucid(active);
@@ -255,9 +266,8 @@ else if(visitor.hover&&!foreground&&!visitor.lucid&&canBecomeLucid())beginLucid(
 const clear=!!active?.lucid||visitor.lucid;if(clear&&!previousClarity)blinkStart=time;previousClarity=clear;const blinkTime=time-blinkStart,blink=clear&&!reduced?(blinkTime<.25?blinkTime/.25:blinkTime<.55?1:clamp(1-(blinkTime-.55)/.8,0,1)):0;clarityMix=clear?(reduced?1:clamp((blinkTime-.55)/.8,0,1)):clamp(clarityMix-tick/6,0,1);
 updateMemoryTraces(tick);
 const wantedX=reduced||paused?0:touchDevice?(gyroEnabled?gyroX:0):clamp((.5-pointer.y/h)*10,-5,5),wantedY=reduced||paused?0:touchDevice?(gyroEnabled?gyroY:0):clamp((pointer.x/w-.5)*10,-5,5);tiltX+=(wantedX*(1-clarityMix)-tiltX)*(1-Math.exp(-tick*3));tiltY+=(wantedY*(1-clarityMix)-tiltY)*(1-Math.exp(-tick*3));
-if (!openingMemoryShown && !modal && endingStage === 'explore' && now >= explorationReadyAt &&
+if (!openingMemoryShown && started && !modal && endingStage === 'explore' && now >= explorationReadyAt &&
     window.MemoryObject3D?.isReady(openingMemory.age)) {
-  begin();
   openingApproach ??= {x:openingMemory.x*w,y:openingMemory.y*h};
   const approach = reduced ? 1 : 1-Math.exp(-tick*1.25);
   openingApproach.x += (light.x-openingApproach.x)*approach;
@@ -320,13 +330,14 @@ function updateSoundscape(){
 }
 function soundLabel(){const button=$('#sound');button.setAttribute('aria-pressed',String(sound));button.textContent=sound?'Sound: on · Mute':'Sound: muted · Turn on';}
 async function setSound(enabled){
- try{if(enabled&&!audio)initSoundscape();if(enabled)await audio.resume();sound=enabled;
- if(gain){gain.gain.cancelScheduledValues(audio.currentTime);gain.gain.setTargetAtTime(sound&&!document.hidden?.45:0,audio.currentTime,.18);}
+ try{if(enabled&&!audio)initSoundscape();if(enabled)await audio.resume();sound=enabled;window.OpeningNarration?.setEnabled(sound);
+ if(gain){gain.gain.cancelScheduledValues(audio.currentTime);gain.gain.setTargetAtTime(sound&&!document.hidden?(narrationDucked?.10:.45):0,audio.currentTime,.18);}
  soundLabel();audioQuiet=null;updateSoundscape();
- }catch{sound=false;if(gain&&audio)gain.gain.setTargetAtTime(0,audio.currentTime,.05);soundLabel();announce('Sound is unavailable.');}
+ }catch{sound=false;window.OpeningNarration?.setEnabled(false);if(gain&&audio)gain.gain.setTargetAtTime(0,audio.currentTime,.05);soundLabel();announce('Sound is unavailable.');}
 }
+addEventListener('opening-voice-duck',event=>{narrationDucked=!!event.detail.active;if(gain&&audio)gain.gain.setTargetAtTime(sound&&!document.hidden?(narrationDucked?.10:.45):0,audio.currentTime,.25);});
 $('#sound').onclick=()=>setSound(!sound);
-document.addEventListener('visibilitychange',()=>{if(!audio)return;gain.gain.setTargetAtTime(sound&&!document.hidden?.45:0,audio.currentTime,.12);updateSoundscape()});
+document.addEventListener('visibilitychange',()=>{if(!audio)return;gain.gain.setTargetAtTime(sound&&!document.hidden?(narrationDucked?.10:.45):0,audio.currentTime,.12);updateSoundscape()});
 
 
 const teaButton = $('#skip-to-tea');
@@ -370,6 +381,7 @@ function endingWords(words) {
   prepareWords(f);
 }
 function endingPhase(stage, sat = false) {
+  window.OpeningNarration?.skip();
   endingStage = stage;
   endingClock = 0;
   document.body.classList.add('ending');

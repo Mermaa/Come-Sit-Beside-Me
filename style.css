@@ -388,3 +388,9 @@ label {
 #memory-traces > span[data-state="remembered"], #memory-traces > span[data-state="forgotten"] { background: #b4afa1; }
 #memory-traces > span[data-state="forgotten"] { filter: blur(calc(.7px * (1 - var(--trace-clarity, 0)))); }
 #memory-traces.lucid > span { background: #dfd0af; border-color: #dfd0af; }
+
+#opening-narration { position: fixed; z-index: 16; left: 50%; bottom: max(34px, calc(env(safe-area-inset-bottom) + 24px)); transform: translateX(-50%); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 14px; width: min(600px, calc(100vw - 40px)); color: #aaa696; font: 11px/1.6 'Courier New', monospace; text-align: center; }
+#opening-narration[hidden], #narration-play[hidden] { display: none; }
+#opening-narration button { font: inherit; color: #c8c1ad; padding: 5px; }
+#narration-transcript { margin-top: 24px; font-size: 13px; line-height: 1.7; }
+#narration-transcript summary { cursor: pointer; }
